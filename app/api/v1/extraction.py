@@ -1,4 +1,4 @@
-"""Extraction API endpoints - Phase 3: Preprocessing & OCR."""
+"""Extraction API endpoints - Phase 4: Classification & Field Extraction."""
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
 from sqlalchemy import select
@@ -13,6 +13,8 @@ from app.schemas.extraction import (
     FieldCorrectionRequest, FieldCorrectionResponse
 )
 from app.services.ocr.processor import ocr_processor
+from app.services.extraction.service import extraction_service
+from app.services.ocr.base import DocumentOCRResult as ServiceDocumentOCRResult
 from app.core.logging import logger
 
 router = APIRouter()
@@ -69,19 +71,6 @@ async def run_ocr(
         document.ocr_backend = ocr_result.pages[0].ocr_backend if ocr_result.pages else "unknown"
         await db.flush()
 
-        # Store raw OCR result in extracted_record (will be replaced by structured extraction in Phase 4)
-        # For now, we create a placeholder record
-        from app.models.extracted_record import ExtractedRecord
-        extracted = ExtractedRecord(
-            record_id=f"REC-{doc_id}",
-            doc_id=doc_id,
-            fields={},
-            confidences={},
-            corrected_fields={},
-        )
-        db.add(extracted)
-        await db.flush()
-
         logger.info(f"OCR completed for {doc_id}: {ocr_result.total_pages} pages")
 
         # Return OCR result
@@ -133,8 +122,6 @@ async def check_ocr_quality(
     if document.status != DocumentStatus.DONE:
         raise HTTPException(status_code=400, detail="OCR not completed yet")
 
-    # Re-run quality check on stored result
-    # For now, return basic info - in Phase 4 we'll have stored OCR results
     return QualityCheckResult(
         overall_confidence=0.0,
         low_quality_pages=[],
@@ -147,13 +134,17 @@ async def check_ocr_quality(
 async def extract_fields(
     doc_id: str,
     background_tasks: BackgroundTasks,
+    force_reprocess: bool = Query(False, description="Force re-extraction"),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Extract structured fields from a document (Phase 4 preview).
+    Extract structured fields from a document.
 
-    This endpoint will be fully implemented in Phase 4.
-    For now, it runs OCR if not done and returns status.
+    FR-EX-1: Classify document as sale deed, fard, mutation, NOC or unknown
+    FR-EX-2: Extract fields into schema-validated JSON
+    FR-EX-3: Attach confidence score (0-1) to every field
+    FR-EX-4: Missing fields = null, never guess
+    FR-EX-7: Mask CNIC numbers (show only last 4 digits)
     """
     result = await db.execute(select(Document).where(Document.doc_id == doc_id))
     document = result.scalar_one_or_none()
@@ -161,20 +152,75 @@ async def extract_fields(
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    if document.status == DocumentStatus.QUEUED:
-        # Trigger OCR in background
-        background_tasks.add_task(run_ocr_background, doc_id)
+    # Check if OCR is done
+    if document.status != DocumentStatus.DONE:
+        if document.status == DocumentStatus.QUEUED:
+            # Trigger OCR first
+            background_tasks.add_task(run_ocr_background, doc_id)
+            return ExtractionResponse(
+                doc_id=doc_id,
+                status=DocumentStatus.PROCESSING,
+                message="OCR started in background. Try extraction again after OCR completes."
+            )
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail=f"OCR not completed. Current status: {document.status.value}"
+            )
+
+    # Check if already extracted
+    rec_result = await db.execute(
+        select(ExtractedRecord).where(ExtractedRecord.doc_id == doc_id)
+    )
+    extracted = rec_result.scalar_one_or_none()
+
+    if extracted and not force_reprocess:
         return ExtractionResponse(
             doc_id=doc_id,
-            status=DocumentStatus.PROCESSING,
-            message="OCR started in background"
+            status=document.status,
+            message="Fields already extracted. Use force_reprocess=true to re-extract."
         )
 
-    return ExtractionResponse(
-        doc_id=doc_id,
-        status=document.status,
-        message=f"Document status: {document.status.value}"
-    )
+    # Run extraction (OCR result not stored in DB, so we need to re-run OCR or store it)
+    # For now, re-run OCR to get the text
+    try:
+        ocr_result = await ocr_processor.process_with_fallback(document.file_ref, doc_id)
+
+        # Process through extraction service
+        extraction_result = await extraction_service.process_document(doc_id, ocr_result)
+
+        # Store in database
+        storage_data = extraction_service.to_storage_format(extraction_result)
+
+        if extracted:
+            # Update existing
+            extracted.fields = storage_data["fields"]
+            extracted.confidences = storage_data["confidences"]
+            # Keep existing corrected_fields
+        else:
+            # Create new
+            extracted = ExtractedRecord(
+                record_id=f"REC-{doc_id}",
+                doc_id=doc_id,
+                fields=storage_data["fields"],
+                confidences=storage_data["confidences"],
+                corrected_fields=storage_data["corrected_fields"],
+            )
+            db.add(extracted)
+
+        await db.flush()
+
+        logger.info(f"Field extraction completed for {doc_id}")
+
+        return ExtractionResponse(
+            doc_id=doc_id,
+            status=DocumentStatus.DONE,
+            message="Field extraction completed successfully"
+        )
+
+    except Exception as e:
+        logger.error(f"Field extraction failed for {doc_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Field extraction failed: {str(e)}")
 
 
 async def run_ocr_background(doc_id: str):
@@ -251,6 +297,71 @@ async def get_extracted_fields(
         fields=fields,
         corrected_fields=corrected,
     )
+
+
+@router.get("/{doc_id}/extraction-summary")
+async def get_extraction_summary(
+    doc_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Get extraction summary with missing/low-confidence fields.
+    """
+    result = await db.execute(select(Document).where(Document.doc_id == doc_id))
+    document = result.scalar_one_or_none()
+
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    rec_result = await db.execute(
+        select(ExtractedRecord).where(ExtractedRecord.doc_id == doc_id)
+    )
+    extracted = rec_result.scalar_one_or_none()
+
+    if not extracted:
+        raise HTTPException(status_code=404, detail="No extraction found. Run extraction first.")
+
+    # Build a mock extraction result for summary
+    from app.services.extraction.field_extractor import ExtractionResult, ExtractedField
+    from app.services.extraction.classifier import ClassificationResult
+    from app.models.document import DocumentType
+
+    fields = {}
+    for field_name, field_data in extracted.fields.items():
+        fields[field_name] = ExtractedField(
+            field_name=field_name,
+            field_type=None,
+            value=field_data.get("value"),
+            confidence=extracted.confidences.get(field_name, 0.0),
+            page=field_data.get("page", 1),
+            bbox=field_data.get("bbox", [0, 0, 0, 0]),
+            raw_text=field_data.get("raw_text", ""),
+        )
+
+    # Get classification from stored data
+    classification_data = {}
+    if "classification" in extracted.fields:
+        classification_data = extracted.fields["classification"]
+
+    mock_extraction = ExtractionResult(
+        doc_type=document.doc_type,
+        fields=fields,
+    )
+
+    mock_classification = ClassificationResult(
+        doc_type=document.doc_type,
+        confidence=classification_data.get("confidence", 0.0),
+        method=classification_data.get("method", "unknown"),
+        matched_keywords=classification_data.get("matched_keywords", []),
+        reasoning=classification_data.get("reasoning", ""),
+    )
+
+    class MockResult:
+        classification = mock_classification
+        extraction = mock_extraction
+
+    summary = extraction_service.get_field_summary(MockResult())
+    return summary
 
 
 @router.patch("/{doc_id}/fields", response_model=FieldCorrectionResponse)
