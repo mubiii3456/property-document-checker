@@ -1,4 +1,5 @@
 """Logging configuration with loguru."""
+import logging
 import sys
 from pathlib import Path
 from loguru import logger
@@ -42,7 +43,6 @@ def setup_logging():
     )
 
     # Intercept standard library logging
-    import logging
     logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
 
     # Set specific loggers

@@ -1,4 +1,6 @@
 """Cases API endpoints."""
+import shutil
+from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, func
@@ -6,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models.case import Case, CaseStatus
+from app.models.document import Document
 from app.schemas.case import CaseCreate, CaseResponse, CaseUpdate, CaseListResponse
+from app.config.settings import settings
+from app.core.logging import logger
 
 router = APIRouter()
 
@@ -106,12 +111,39 @@ async def delete_case(
     case_id: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete a case and all associated data."""
+    """
+    Delete a case and all associated data including files.
+
+    FR-UP-5: Delete case and all its files
+    NFR-PR-2: Deletion removes files, extracted data and report within 1 minute
+    """
     result = await db.execute(select(Case).where(Case.case_id == case_id))
     case = result.scalar_one_or_none()
 
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
 
-    # Cascade delete will handle documents, flags, etc.
+    # Get all documents to delete their files
+    doc_result = await db.execute(select(Document).where(Document.case_id == case_id))
+    documents = doc_result.scalars().all()
+
+    # Delete physical files
+    for doc in documents:
+        try:
+            file_path = Path(doc.file_ref)
+            if file_path.exists():
+                file_path.unlink()
+        except Exception as e:
+            logger.warning(f"Failed to delete file {doc.file_ref}: {e}")
+
+    # Delete case upload directory
+    try:
+        case_upload_dir = Path(settings.storage.upload_dir) / case_id
+        if case_upload_dir.exists():
+            shutil.rmtree(case_upload_dir)
+    except Exception as e:
+        logger.warning(f"Failed to delete case upload directory: {e}")
+
+    # Cascade delete will handle documents, flags, rule_results, extracted_records
     await db.delete(case)
+    logger.info(f"Case deleted: {case_id} with {len(documents)} documents")

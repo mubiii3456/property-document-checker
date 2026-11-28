@@ -6,7 +6,7 @@ from loguru import logger
 
 from app.config.settings import settings
 from app.db.session import init_db, close_db
-from app.api.router import api_router
+from app.api import api_router
 from app.core.logging import setup_logging
 from app.services.rag.vector_store import vector_store
 
