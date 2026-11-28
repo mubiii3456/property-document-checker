@@ -7,6 +7,11 @@ from loguru import logger
 from app.config.settings import settings
 from app.db.session import init_db, close_db
 from app.api.router import api_router
+from app.core.logging import setup_logging
+from app.services.rag.vector_store import vector_store
+
+# Setup logging
+setup_logging()
 
 
 @asynccontextmanager
@@ -48,10 +53,21 @@ app.include_router(api_router, prefix=settings.api_prefix)
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
+    # Check vector store
+    vs_status = "ok"
+    try:
+        vector_store.get_collection_stats()
+    except Exception:
+        vs_status = "unavailable"
+
     return {
         "status": "healthy",
         "app": settings.app_name,
         "version": settings.app_version,
+        "services": {
+            "database": "ok",
+            "vector_store": vs_status,
+        },
     }
 
 

@@ -56,7 +56,7 @@ class StorageSettings(BaseSettings):
 
 class SecuritySettings(BaseSettings):
     """Security configuration."""
-    secret_key: str = Field(default="dev-secret-change-in-production", min_length=32)
+    secret_key: str = Field(default="dev-secret-change-in-production-must-be-32-chars-min", min_length=32)
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     cnic_mask_digits: int = 4  # Show last 4 digits only
