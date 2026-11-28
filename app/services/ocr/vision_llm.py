@@ -1,0 +1,140 @@
+"""Vision LLM OCR backend (primary)."""
+import os
+import time
+import base64
+from pathlib import Path
+from typing import List
+from PIL import Image
+import httpx
+
+from app.services.ocr.base import OCRBackend, OCRResult, DocumentOCRResult, ocr_registry
+from app.config.settings import settings
+
+
+class VisionLLMOCR(OCRBackend):
+    """Vision LLM based OCR (e.g., GPT-4o, Claude 3.5 Sonnet)."""
+
+    @property
+    def name(self) -> str:
+        return "vision_llm"
+
+    def _encode_image(self, image: Image.Image) -> str:
+        """Encode PIL image to base64."""
+        import io
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+    async def process_image(self, image: Image.Image, page_number: int) -> OCRResult:
+        """Process a single image using Vision LLM."""
+        start_time = time.time()
+
+        # Prepare the prompt for Urdu+English extraction
+        prompt = """Extract all text from this property document image.
+The document may contain Urdu (Nastaliq script) and English text, possibly mixed.
+Return the extracted text with:
+1. Full text content
+2. Confidence score (0-1)
+3. Detected language(s)
+4. Bounding boxes for each text region with format: {"text": "...", "bbox": [x1,y1,x2,y2], "confidence": 0.9}
+
+Focus on extracting field values like names, CNIC numbers, plot/khasra numbers, areas, dates, prices."""
+
+        # Encode image
+        base64_image = self._encode_image(image)
+
+        # Call Vision LLM API
+        api_key = settings.ocr.vision_llm_api_key or os.getenv("VISION_LLM_API_KEY")
+        base_url = settings.ocr.vision_llm_base_url or "https://api.openai.com/v1"
+        model = settings.ocr.vision_llm_model
+
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+
+        payload = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/png;base64,{base64_image}"}
+                        }
+                    ]
+                }
+            ],
+            "max_tokens": 4000,
+            "temperature": 0.1,
+        }
+
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            response = await client.post(
+                f"{base_url}/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            response.raise_for_status()
+            result = response.json()
+
+        # Parse response (simplified - actual implementation would parse structured output)
+        content = result["choices"][0]["message"]["content"]
+
+        return OCRResult(
+            text=content,
+            confidence=0.9,  # Vision LLMs typically high confidence
+            language="mixed",
+            bounding_boxes=[],  # Would need structured output from LLM
+            page_number=page_number,
+        )
+
+    async def process_pdf(self, pdf_path: str) -> DocumentOCRResult:
+        """Process a multi-page PDF."""
+        start_time = time.time()
+
+        # Convert PDF pages to images
+        import pdfplumber
+        pages_results = []
+
+        with pdfplumber.open(pdf_path) as pdf:
+            for i, page in enumerate(pdf.pages):
+                # Render page to image
+                page_image = page.to_image(resolution=300).original
+                page_result = await self.process_image(page_image, i + 1)
+                pages_results.append(page_result)
+
+        processing_time = time.time() - start_time
+
+        return DocumentOCRResult(
+            doc_id=Path(pdf_path).stem,
+            pages=pages_results,
+            total_pages=len(pages_results),
+            backend_used=self.name,
+            processing_time_seconds=processing_time,
+        )
+
+    async def health_check(self) -> bool:
+        """Check if Vision LLM API is available."""
+        api_key = settings.ocr.vision_llm_api_key or os.getenv("VISION_LLM_API_KEY")
+        if not api_key:
+            return False
+
+        base_url = settings.ocr.vision_llm_base_url or "https://api.openai.com/v1"
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    f"{base_url}/models",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                )
+                return response.status_code == 200
+        except Exception:
+            return False
+
+
+# Register if API key is available
+if settings.ocr.vision_llm_api_key or os.getenv("VISION_LLM_API_KEY"):
+    ocr_registry.register(VisionLLMOCR(), is_primary=True)
