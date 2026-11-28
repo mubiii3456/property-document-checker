@@ -10,6 +10,9 @@ from app.db.session import get_db
 from app.models.base import Base
 from app.config.settings import settings
 
+# Configure pytest-asyncio
+pytest_plugins = ['pytest_asyncio']
+
 
 # Use in-memory SQLite for testing
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
