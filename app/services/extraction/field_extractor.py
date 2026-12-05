@@ -8,6 +8,27 @@ from app.core.logging import logger
 from app.models.document import DocumentType
 
 
+def extract_cnic_and_mask(cnic: str) -> str:
+    """
+    Extract and mask CNIC number for security.
+
+    CNIC format: XXXXX-XXXXXXX-X (13 digits with hyphens)
+    Masked format: XXXXX-XXXXXX-X (middle 7 digits masked)
+    """
+    if not cnic:
+        return cnic
+
+    # CNIC pattern: 5 digits - 7 digits - 1 digit
+    pattern = r'^(\d{5})-(\d{7})-(\d)$'
+    match = re.match(pattern, cnic.strip())
+
+    if match:
+        return f"{match.group(1)}-XXXXXX-{match.group(3)}"
+
+    # If format doesn't match, return as-is (could log warning)
+    return cnic
+
+
 class FieldType(str, Enum):
     """Types of fields for extraction."""
     NAME = "name"

@@ -1,0 +1,297 @@
+{
+  "total_tests": 21,
+  "passed": 9,
+  "failed": 12,
+  "pass_rate": 42.9,
+  "by_category": {
+    "Performance": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2
+    },
+    "Accuracy": {
+      "total": 4,
+      "passed": 0,
+      "failed": 4
+    },
+    "Security": {
+      "total": 4,
+      "passed": 3,
+      "failed": 1
+    },
+    "Privacy": {
+      "total": 2,
+      "passed": 1,
+      "failed": 1
+    },
+    "Reliability": {
+      "total": 2,
+      "passed": 1,
+      "failed": 1
+    },
+    "Usability": {
+      "total": 2,
+      "passed": 1,
+      "failed": 1
+    },
+    "Maintainability": {
+      "total": 2,
+      "passed": 1,
+      "failed": 1
+    },
+    "Portability": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "Legal": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "Localization": {
+      "total": 1,
+      "passed": 0,
+      "failed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "PF-1",
+      "name": "3-doc case \u226490s (p95)",
+      "category": "Performance",
+      "passed": false,
+      "details": {
+        "status": "requires_load_test",
+        "target_p95_seconds": 90
+      },
+      "duration_seconds": 1.999998858082108e-06
+    },
+    {
+      "id": "PF-2",
+      "name": "Assistant answer \u226410s (median)",
+      "category": "Performance",
+      "passed": false,
+      "details": {
+        "status": "requires_rag_latency_test",
+        "target_median_seconds": 10
+      },
+      "duration_seconds": 1.3000008038943633e-06
+    },
+    {
+      "id": "AC-1",
+      "name": "Extraction \u226590% on clean synthetic",
+      "category": "Accuracy",
+      "passed": false,
+      "details": {
+        "status": "requires_ground_truth_dataset",
+        "target": "\u226590%"
+      },
+      "duration_seconds": 1.2000000424450263e-06
+    },
+    {
+      "id": "AC-2",
+      "name": "Recall \u226590% on planted errors",
+      "category": "Accuracy",
+      "passed": false,
+      "details": {
+        "status": "requires_planted_error_testset",
+        "target": "\u226590%"
+      },
+      "duration_seconds": 9.999985195463523e-07
+    },
+    {
+      "id": "AC-3",
+      "name": "Precision \u226575% on planted errors",
+      "category": "Accuracy",
+      "passed": false,
+      "details": {
+        "status": "requires_planted_error_testset",
+        "target": "\u226575%"
+      },
+      "duration_seconds": 8.999995770864189e-07
+    },
+    {
+      "id": "AC-4",
+      "name": "Faithfulness \u22650.85 (RAGAS)",
+      "category": "Accuracy",
+      "passed": false,
+      "details": {
+        "status": "requires_ragas_evaluation",
+        "target": "\u22650.85",
+        "questions": "20-30"
+      },
+      "duration_seconds": 1.2999989849049598e-06
+    },
+    {
+      "id": "SE-1",
+      "name": "CNIC masked everywhere",
+      "category": "Security",
+      "passed": true,
+      "details": {
+        "test_cnic": "35201-1234567-1",
+        "masked": "35201-XXXXXX-1",
+        "passed": true
+      },
+      "duration_seconds": 2.1619557999983954
+    },
+    {
+      "id": "SE-2",
+      "name": "Files encrypted/deleted at session end",
+      "category": "Security",
+      "passed": false,
+      "details": {
+        "delete_after_session": true,
+        "encrypt_at_rest": false,
+        "session_timeout_hours": 24
+      },
+      "duration_seconds": 1.4200000805431046e-05
+    },
+    {
+      "id": "SE-3",
+      "name": "No API keys in code/logs",
+      "category": "Security",
+      "passed": true,
+      "details": {
+        "violations_found": 0,
+        "files": []
+      },
+      "duration_seconds": 12.002255100000184
+    },
+    {
+      "id": "SE-4",
+      "name": "Upload validation + script scan",
+      "category": "Security",
+      "passed": true,
+      "details": {
+        "validation_function_exists": true
+      },
+      "duration_seconds": 29.2765715000005
+    },
+    {
+      "id": "PR-1",
+      "name": "User notice before 3rd-party send",
+      "category": "Privacy",
+      "passed": true,
+      "details": {
+        "status": "config_controlled",
+        "note": "Frontend responsibility"
+      },
+      "duration_seconds": 1.6000012692529708e-06
+    },
+    {
+      "id": "PR-2",
+      "name": "Case deletion \u22641 min",
+      "category": "Privacy",
+      "passed": false,
+      "details": {
+        "status": "requires_functional_test",
+        "target_seconds": 60
+      },
+      "duration_seconds": 1.3999997463542968e-06
+    },
+    {
+      "id": "RL-1",
+      "name": "One doc failure \u2260 stop others",
+      "category": "Reliability",
+      "passed": false,
+      "details": {
+        "status": "requires_fault_injection_test"
+      },
+      "duration_seconds": 9.999985195463523e-07
+    },
+    {
+      "id": "RL-2",
+      "name": "Retry external calls 3x with backoff",
+      "category": "Reliability",
+      "passed": true,
+      "details": {
+        "retry_decorator_found": true
+      },
+      "duration_seconds": 0.00509299999976065
+    },
+    {
+      "id": "US-1",
+      "name": "First-time user completes UC-1 in \u226410 min",
+      "category": "Usability",
+      "passed": true,
+      "details": {
+        "has_readme": true,
+        "has_quickstart": true
+      },
+      "duration_seconds": 0.0005849999997735722
+    },
+    {
+      "id": "US-2",
+      "name": "Plain language + glossary links",
+      "category": "Usability",
+      "passed": false,
+      "details": {
+        "status": "requires_manual_review"
+      },
+      "duration_seconds": 1.3000008038943633e-06
+    },
+    {
+      "id": "MN-1",
+      "name": "Rules/thresholds in config not code",
+      "category": "Maintainability",
+      "passed": true,
+      "details": {
+        "business_rules": true,
+        "matching_config": true,
+        "flag_severity": true,
+        "unit_conversion": true
+      },
+      "duration_seconds": 4.42000000475673e-05
+    },
+    {
+      "id": "MN-2",
+      "name": "\u226570% unit test coverage",
+      "category": "Maintainability",
+      "passed": false,
+      "details": {
+        "status": "requires_coverage_run",
+        "target": "\u226570%"
+      },
+      "duration_seconds": 1.2000000424450263e-06
+    },
+    {
+      "id": "PT-1",
+      "name": "Single Docker image + setup docs",
+      "category": "Portability",
+      "passed": true,
+      "details": {
+        "dockerfile": true,
+        "docker_compose": true,
+        "env_example": true,
+        "readme": true
+      },
+      "duration_seconds": 0.0002812000002450077
+    },
+    {
+      "id": "LG-1",
+      "name": "No 'safe/legal/clear' wording",
+      "category": "Legal",
+      "passed": true,
+      "details": {
+        "violations": 0,
+        "details": []
+      },
+      "duration_seconds": 0.0352813999998034
+    },
+    {
+      "id": "LC-1",
+      "name": "Externalized strings (En/Ur)",
+      "category": "Localization",
+      "passed": false,
+      "details": {
+        "checks": {
+          "locales_dir": false,
+          "babel_config": false
+        },
+        "status": "requires_manual_review"
+      },
+      "duration_seconds": 0.0004152000001340639
+    }
+  ]
+}

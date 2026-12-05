@@ -1,12 +1,39 @@
 """RAG Knowledge Assistant Service."""
+import asyncio
 import uuid
 from typing import Any
+from functools import wraps
 
 import httpx
 
 from app.config.settings import settings
 from app.core.logging import logger
 from app.services.rag.vector_store import vector_store
+
+
+def retry_with_backoff(max_retries: int = 3, base_delay: float = 1.0, max_delay: float = 60.0):
+    """Decorator for retrying async functions with exponential backoff."""
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, **kwargs):
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return await func(*args, **kwargs)
+                except Exception as e:
+                    last_exception = e
+                    if attempt < max_retries - 1:
+                        delay = min(base_delay * (2 ** attempt), max_delay)
+                        logger.warning(
+                            f"Attempt {attempt + 1}/{max_retries} failed for {func.__name__}: {e}. "
+                            f"Retrying in {delay:.1f}s..."
+                        )
+                        await asyncio.sleep(delay)
+                    else:
+                        logger.error(f"All {max_retries} attempts failed for {func.__name__}: {e}")
+            raise last_exception
+        return wrapper
+    return decorator
 
 
 class RAGService:
@@ -141,13 +168,9 @@ class RAGService:
             "found": True,
         }
 
-    async def _generate_answer(
-        self,
-        question: str,
-        context: str,
-        language: str,
-    ) -> str:
-        """Generate answer using LLM."""
+    @retry_with_backoff(max_retries=3, base_delay=1.0)
+    async def _call_llm_api(self, prompt: str, language: str) -> str:
+        """Call LLM API with retry logic."""
         api_key = settings.rag.llm_api_key
         base_url = settings.rag.llm_base_url or "https://api.openai.com/v1"
         model = settings.rag.llm_model
@@ -155,6 +178,38 @@ class RAGService:
         if not api_key:
             return "Knowledge base configured but LLM API key not set. Please configure RAG__LLM_API_KEY."
 
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": "You are a helpful property document assistant."},
+                {"role": "user", "content": prompt},
+            ],
+            "max_tokens": 1000,
+            "temperature": 0.2,
+        }
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                f"{base_url}/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            response.raise_for_status()
+            result = response.json()
+            return result["choices"][0]["message"]["content"].strip()
+
+    async def _generate_answer(
+        self,
+        question: str,
+        context: str,
+        language: str,
+    ) -> str:
+        """Generate answer using LLM with retry."""
         # Language-specific prompt
         lang_instruction = "Answer in Urdu." if language == "ur" else "Answer in English."
 
@@ -174,33 +229,10 @@ Instructions:
 - Use simple language, avoid legal jargon
 - If explaining a flag, link to relevant glossary terms"""
 
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        }
-
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": "You are a helpful property document assistant."},
-                {"role": "user", "content": prompt},
-            ],
-            "max_tokens": 1000,
-            "temperature": 0.2,
-        }
-
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                response = await client.post(
-                    f"{base_url}/chat/completions",
-                    headers=headers,
-                    json=payload,
-                )
-                response.raise_for_status()
-                result = response.json()
-                return result["choices"][0]["message"]["content"].strip()
+            return await self._call_llm_api(prompt, language)
         except Exception as e:
-            logger.error(f"LLM generation failed: {e}")
+            logger.error(f"LLM generation failed after retries: {e}")
             return f"Error generating answer: {str(e)}"
 
     def explain_flag(
