@@ -2,7 +2,6 @@
 import uuid
 from dataclasses import dataclass
 from typing import Any
-from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,14 +13,16 @@ from app.models.document import Document
 from app.models.extracted_record import ExtractedRecord
 from app.models.flag import Flag, FlagSeverity, FlagStatus
 from app.models.rule_result import RuleResult, RuleResultStatus
-from app.services.normalization.service import normalization_service, NormalizedRecord
 from app.services.matching.rules import (
     MatchingRules,
-    RuleID,
     RuleEvaluationContext,
-    RuleResult as RuleEvalResult,
+    RuleID,
     get_all_rule_definitions,
 )
+from app.services.matching.rules import (
+    RuleResult as RuleEvalResult,
+)
+from app.services.normalization.service import normalization_service
 
 
 @dataclass
@@ -206,7 +207,6 @@ class MatchingService:
         db: AsyncSession,
     ) -> list[str]:
         """Generate flags from failed rule results."""
-        from app.models.flag import FlagSeverity
 
         flag_ids = []
 

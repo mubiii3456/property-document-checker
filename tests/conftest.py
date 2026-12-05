@@ -1,14 +1,19 @@
 """Pytest configuration and fixtures."""
-import pytest
 import asyncio
-from typing import AsyncGenerator
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+import os
+from collections.abc import AsyncGenerator
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.main import app
-from app.db.session import get_db
-from app.models.base import Base
+# Must set test mode BEFORE importing app modules
+os.environ["TESTING"] = "1"
+
 from app.config.settings import settings
+from app.db.session import get_db
+from app.main import app
+from app.models.base import Base
 
 # Configure pytest-asyncio
 pytest_plugins = ['pytest_asyncio']
@@ -79,13 +84,31 @@ def client(db_session):
     """Create test client with overridden database dependency."""
     from fastapi.testclient import TestClient
 
-    def override_get_db():
-        yield db_session
+    import app.db.session as db_session_module
+
+    async def override_get_db():
+        try:
+            yield db_session
+            await db_session.commit()
+        except Exception:
+            await db_session.rollback()
+            raise
+
+    # Override the database engine and session maker in the module
+    original_engine = db_session_module.engine
+    original_session_maker = db_session_module.async_session_maker
+
+    db_session_module.engine = test_engine
+    db_session_module.async_session_maker = TestAsyncSession
 
     app.dependency_overrides[get_db] = override_get_db
+
     with TestClient(app) as test_client:
         yield test_client
+
     app.dependency_overrides.clear()
+    db_session_module.engine = original_engine
+    db_session_module.async_session_maker = original_session_maker
 
 
 # Override settings for testing

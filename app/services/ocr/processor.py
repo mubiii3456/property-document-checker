@@ -1,16 +1,16 @@
 """OCR Processor - orchestrates preprocessing + OCR backends."""
 import time
-import uuid
+from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, asdict
+from typing import Any
 
-from app.services.ocr.base import ocr_registry, OCRResult, DocumentOCRResult
-from app.services.preprocessing.image_processing import (
-    ImagePreprocessor, split_pdf_pages, get_pdf_page_count, preprocessor
-)
 from app.config.settings import settings
 from app.core.logging import logger
+from app.services.ocr.base import DocumentOCRResult, ocr_registry
+from app.services.preprocessing.image_processing import (
+    preprocessor,
+    split_pdf_pages,
+)
 
 
 @dataclass
@@ -20,8 +20,8 @@ class PageOCRResult:
     text: str
     confidence: float
     language: str
-    bounding_boxes: List[Dict[str, Any]]
-    preprocessing_metadata: Dict[str, Any]
+    bounding_boxes: list[dict[str, Any]]
+    preprocessing_metadata: dict[str, Any]
     ocr_backend: str
     processing_time_seconds: float
 
@@ -30,11 +30,11 @@ class PageOCRResult:
 class DocumentOCRResult:
     """Complete OCR result for a document."""
     doc_id: str
-    pages: List[PageOCRResult]
+    pages: list[PageOCRResult]
     total_pages: int
     total_processing_time_seconds: float
     overall_confidence: float
-    low_quality_pages: List[int]
+    low_quality_pages: list[int]
 
 
 class OCRProcessor:
@@ -154,7 +154,7 @@ class OCRProcessor:
             processing_time_seconds=processing_time,
         )
 
-    def check_quality(self, result: DocumentOCRResult) -> Dict[str, Any]:
+    def check_quality(self, result: DocumentOCRResult) -> dict[str, Any]:
         """
         Check OCR quality and determine if re-upload needed.
 

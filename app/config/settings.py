@@ -1,6 +1,4 @@
 """Application configuration using Pydantic Settings."""
-from pathlib import Path
-from typing import List, Optional
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,11 +19,11 @@ class DatabaseSettings(BaseSettings):
 class OCRSettings(BaseSettings):
     """OCR backend configuration."""
     primary_backend: str = "vision_llm"  # vision_llm, paddleocr, tesseract
-    fallback_backends: List[str] = ["paddleocr", "tesseract"]
-    vision_llm_api_key: Optional[str] = None
-    vision_llm_base_url: Optional[str] = None
+    fallback_backends: list[str] = ["paddleocr", "tesseract"]
+    vision_llm_api_key: str | None = None
+    vision_llm_base_url: str | None = None
     vision_llm_model: str = "gpt-4o"
-    paddleocr_lang: List[str] = ["ur", "en"]
+    paddleocr_lang: list[str] = ["ur", "en"]
     tesseract_lang: str = "urd+eng"
     confidence_threshold: float = 0.75
 
@@ -39,8 +37,8 @@ class RAGSettings(BaseSettings):
     top_k: int = 5
     similarity_threshold: float = 0.7
     llm_model: str = "gpt-4o"
-    llm_api_key: Optional[str] = None
-    llm_base_url: Optional[str] = None
+    llm_api_key: str | None = None
+    llm_base_url: str | None = None
 
 
 class StorageSettings(BaseSettings):
@@ -48,7 +46,7 @@ class StorageSettings(BaseSettings):
     upload_dir: str = "./data/uploads"
     max_file_size_mb: int = 10
     max_files_per_case: int = 10
-    allowed_extensions: List[str] = [".pdf", ".jpg", ".jpeg", ".png"]
+    allowed_extensions: list[str] = [".pdf", ".jpg", ".jpeg", ".png"]
     encrypt_at_rest: bool = False
     delete_after_session: bool = True
     session_timeout_hours: int = 24

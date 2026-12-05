@@ -1,6 +1,7 @@
 """Unit tests for OCR base classes."""
 import pytest
-from app.services.ocr.base import OCRBackend, OCRResult, DocumentOCRResult, OCRBackendRegistry
+
+from app.services.ocr.base import DocumentOCRResult, OCRBackend, OCRBackendRegistry, OCRResult
 
 
 class MockOCRBackend(OCRBackend):

@@ -1,7 +1,8 @@
 """ChromaDB vector store for RAG knowledge base."""
 import uuid
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 from sentence_transformers import SentenceTransformer
@@ -14,9 +15,9 @@ class VectorStore:
     """ChromaDB vector store for knowledge base embeddings."""
 
     def __init__(self):
-        self._client: Optional[chromadb.Client] = None
+        self._client: chromadb.Client | None = None
         self._collection = None
-        self._embedding_model: Optional[SentenceTransformer] = None
+        self._embedding_model: SentenceTransformer | None = None
         self._initialized = False
 
     def _init_client(self):
@@ -64,17 +65,17 @@ class VectorStore:
             self._init_client()
         return self._embedding_model
 
-    def _get_embeddings(self, texts: List[str]) -> List[List[float]]:
+    def _get_embeddings(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings for texts."""
         embeddings = self.embedding_model.encode(texts, convert_to_tensor=False)
         return embeddings.tolist()
 
     def add_documents(
         self,
-        documents: List[str],
-        metadatas: List[Dict[str, Any]],
-        ids: Optional[List[str]] = None,
-    ) -> List[str]:
+        documents: list[str],
+        metadatas: list[dict[str, Any]],
+        ids: list[str] | None = None,
+    ) -> list[str]:
         """Add documents to vector store."""
         if not self._initialized:
             self._init_client()
@@ -97,9 +98,9 @@ class VectorStore:
     def query(
         self,
         query_text: str,
-        top_k: Optional[int] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        top_k: int | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Query vector store for similar documents."""
         if not self._initialized:
             self._init_client()
@@ -121,7 +122,7 @@ class VectorStore:
             "ids": results["ids"][0] if results["ids"] else [],
         }
 
-    def delete_documents(self, ids: List[str]) -> None:
+    def delete_documents(self, ids: list[str]) -> None:
         """Delete documents by IDs."""
         if not self._initialized:
             self._init_client()
@@ -133,7 +134,7 @@ class VectorStore:
         self,
         doc_id: str,
         document: str,
-        metadata: Dict[str, Any],
+        metadata: dict[str, Any],
     ) -> None:
         """Update a document in vector store."""
         if not self._initialized:
@@ -148,7 +149,7 @@ class VectorStore:
             metadatas=[metadata],
         )
 
-    def get_collection_stats(self) -> Dict[str, Any]:
+    def get_collection_stats(self) -> dict[str, Any]:
         """Get collection statistics."""
         if not self._initialized:
             self._init_client()

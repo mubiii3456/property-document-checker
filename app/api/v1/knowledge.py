@@ -1,7 +1,8 @@
 """Knowledge Assistant API endpoints - Phase 8: RAG Knowledge Assistant."""
 import time
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import logger
@@ -13,8 +14,8 @@ from app.schemas.knowledge import (
     ExplainFlagRequest,
     ExplainFlagResponse,
     KnowledgeDocumentCreate,
-    KnowledgeDocumentResponse,
     KnowledgeDocumentListResponse,
+    KnowledgeDocumentResponse,
     KnowledgeDocumentUpdate,
     KnowledgeStatsResponse,
     ReindexRequest,

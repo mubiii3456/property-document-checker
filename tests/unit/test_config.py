@@ -1,6 +1,7 @@
 """Unit tests for configuration."""
 import pytest
-from app.config.settings import Settings, DatabaseSettings, OCRSettings, RAGSettings
+
+from app.config.settings import DatabaseSettings, OCRSettings, RAGSettings, Settings
 
 
 def test_database_settings():

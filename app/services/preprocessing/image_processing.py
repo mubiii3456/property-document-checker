@@ -1,8 +1,9 @@
 """Image preprocessing: deskew, denoise, enhance for OCR."""
+
 import cv2
 import numpy as np
 from PIL import Image
-from typing import Tuple, Optional
+
 from app.core.logging import logger
 
 
@@ -31,7 +32,7 @@ class ImagePreprocessor:
         """Convert OpenCV image to PIL format."""
         return Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
 
-    def deskew_image(self, image: np.ndarray) -> Tuple[np.ndarray, float]:
+    def deskew_image(self, image: np.ndarray) -> tuple[np.ndarray, float]:
         """
         Deskew image using minAreaRect on text contours.
         Returns (deskewed_image, angle).
@@ -116,7 +117,7 @@ class ImagePreprocessor:
         new_size = (int(image.width * scale), int(image.height * scale))
         return image.resize(new_size, Image.Resampling.LANCZOS)
 
-    def preprocess(self, image: Image.Image) -> Tuple[Image.Image, dict]:
+    def preprocess(self, image: Image.Image) -> tuple[Image.Image, dict]:
         """
         Full preprocessing pipeline.
         Returns (processed_image, metadata).

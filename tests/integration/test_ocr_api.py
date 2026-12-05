@@ -1,13 +1,14 @@
 """Integration tests for OCR/Extraction API (Phase 3)."""
-import pytest
+
 import cv2
-from unittest.mock import patch, AsyncMock, MagicMock
+import numpy as np
+import pytest
+from PIL import Image
 
 from app.services.preprocessing.image_processing import (
-    ImagePreprocessor, split_pdf_pages, get_pdf_page_count, preprocessor
+    ImagePreprocessor,
+    preprocessor,
 )
-from PIL import Image
-import numpy as np
 
 
 class TestPreprocessing:
@@ -45,9 +46,8 @@ class TestPreprocessing:
 
     def test_deskew_image(self):
         """Test deskewing (FR-OC-2)."""
+
         from app.services.preprocessing.image_processing import ImagePreprocessor
-        import cv2
-        import numpy as np
 
         # Create a slightly rotated image with text
         img = Image.new('RGB', (300, 100), color='white')
@@ -165,8 +165,7 @@ class TestOCRQualityCheck:
 
     def test_quality_check_high_confidence(self):
         """Test quality check passes for high confidence."""
-        from app.services.ocr.processor import OCRProcessor, DocumentOCRResult, PageOCRResult
-        from app.config.settings import settings
+        from app.services.ocr.processor import DocumentOCRResult, OCRProcessor, PageOCRResult
 
         processor = OCRProcessor()
 
@@ -198,7 +197,7 @@ class TestOCRQualityCheck:
 
     def test_quality_check_low_confidence(self):
         """Test quality check flags low confidence (FR-OC-6)."""
-        from app.services.ocr.processor import OCRProcessor, DocumentOCRResult, PageOCRResult
+        from app.services.ocr.processor import DocumentOCRResult, OCRProcessor, PageOCRResult
 
         processor = OCRProcessor()
 
@@ -232,7 +231,7 @@ class TestOCRQualityCheck:
 
     def test_quality_check_multiple_pages(self):
         """Test quality check with multiple pages, some low quality."""
-        from app.services.ocr.processor import OCRProcessor, DocumentOCRResult, PageOCRResult
+        from app.services.ocr.processor import DocumentOCRResult, OCRProcessor, PageOCRResult
 
         processor = OCRProcessor()
 

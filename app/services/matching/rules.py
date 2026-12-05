@@ -1,8 +1,8 @@
 """Business rules for cross-document matching (BR-01 to BR-11)."""
 import enum
 from dataclasses import dataclass, field
-from typing import Any
 from datetime import date
+from typing import Any
 
 
 class RuleID(str, enum.Enum):

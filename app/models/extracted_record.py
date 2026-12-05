@@ -1,7 +1,9 @@
 """ExtractedRecord model - structured fields extracted from documents."""
-from typing import Dict, Any
-from sqlalchemy import String, ForeignKey, JSON, Index
+from typing import Any
+
+from sqlalchemy import JSON, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import BaseModel
 
 
@@ -13,9 +15,9 @@ class ExtractedRecord(BaseModel):
     doc_id: Mapped[str] = mapped_column(String(50), ForeignKey("documents.doc_id"), nullable=False, index=True)
 
     # JSON fields storing {value, confidence, page, bbox} per field
-    fields: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
-    confidences: Mapped[Dict[str, float]] = mapped_column(JSON, nullable=False, default=dict)
-    corrected_fields: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    fields: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    confidences: Mapped[dict[str, float]] = mapped_column(JSON, nullable=False, default=dict)
+    corrected_fields: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
 
     # Relationships
     document: Mapped["Document"] = relationship("Document", back_populates="extracted_record")

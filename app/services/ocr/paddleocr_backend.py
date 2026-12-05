@@ -1,11 +1,11 @@
 """PaddleOCR backend for Urdu/English OCR."""
 import time
 from pathlib import Path
-from typing import List
+
 import numpy as np
 
-from app.services.ocr.base import OCRBackend, OCRResult, DocumentOCRResult, ocr_registry
 from app.config.settings import settings
+from app.services.ocr.base import DocumentOCRResult, OCRBackend, OCRResult, ocr_registry
 
 
 class PaddleOCRBackend(OCRBackend):

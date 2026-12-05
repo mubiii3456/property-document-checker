@@ -1,8 +1,9 @@
 """Pydantic schemas for Reports API (Phase 7)."""
 from datetime import datetime
-from typing import Any
-from pydantic import BaseModel, Field
 from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel
 
 
 class ReportFormat(str, Enum):

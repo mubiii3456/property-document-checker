@@ -1,7 +1,9 @@
 """Case model - groups documents for a single property."""
 import enum
-from sqlalchemy import String, Text, Index
+
+from sqlalchemy import Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import BaseModel
 
 

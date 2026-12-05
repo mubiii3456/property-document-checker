@@ -1,12 +1,13 @@
 """Unit tests for database models."""
 import pytest
+
+from app.models.audit_log import AuditLog
 from app.models.case import Case, CaseStatus
-from app.models.document import Document, DocumentType, DocumentStatus
+from app.models.document import Document, DocumentStatus, DocumentType
 from app.models.extracted_record import ExtractedRecord
 from app.models.flag import Flag, FlagSeverity, FlagStatus
-from app.models.rule_result import RuleResult, RuleResultStatus
 from app.models.knowledge_doc import KnowledgeDoc
-from app.models.audit_log import AuditLog
+from app.models.rule_result import RuleResult, RuleResultStatus
 
 
 def test_case_model():

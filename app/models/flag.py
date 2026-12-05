@@ -1,8 +1,10 @@
 """Flag model - red flags from cross-document matching."""
 import enum
-from typing import Dict, Any
-from sqlalchemy import String, Text, ForeignKey, JSON, Float, Index
+from typing import Any
+
+from sqlalchemy import JSON, Float, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import BaseModel
 
 
@@ -31,7 +33,7 @@ class Flag(BaseModel):
     severity: Mapped[FlagSeverity] = mapped_column(String(10), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    evidence: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     suggested_next_step: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[FlagStatus] = mapped_column(String(20), default=FlagStatus.OPEN, nullable=False)

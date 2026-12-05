@@ -1,7 +1,9 @@
 """Document model - uploaded property documents."""
 import enum
-from sqlalchemy import String, Text, Integer, ForeignKey, Index
+
+from sqlalchemy import ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import BaseModel
 
 

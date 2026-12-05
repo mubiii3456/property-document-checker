@@ -1,11 +1,12 @@
 """RAG Knowledge Assistant Service."""
 import uuid
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 import httpx
 
-from app.services.rag.vector_store import vector_store
 from app.config.settings import settings
 from app.core.logging import logger
+from app.services.rag.vector_store import vector_store
 
 
 class RAGService:
@@ -19,9 +20,9 @@ class RAGService:
         title: str,
         content: str,
         language: str = "en",
-        society: Optional[str] = None,
-        source: Optional[str] = None,
-        version: Optional[str] = None,
+        society: str | None = None,
+        source: str | None = None,
+        version: str | None = None,
     ) -> str:
         """Add a document to knowledge base with chunking."""
         # Simple chunking by paragraphs (can be improved)
@@ -44,7 +45,7 @@ class RAGService:
         logger.info(f"Added knowledge document: {title} ({len(chunks)} chunks)")
         return ids[0]  # Return first chunk ID as document ID
 
-    def _chunk_text(self, text: str, max_chunk_size: int = 500) -> List[str]:
+    def _chunk_text(self, text: str, max_chunk_size: int = 500) -> list[str]:
         """Split text into chunks."""
         paragraphs = text.split("\n\n")
         chunks = []
@@ -66,8 +67,8 @@ class RAGService:
         self,
         question: str,
         language: str = "en",
-        society: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        society: str | None = None,
+    ) -> dict[str, Any]:
         """Answer question using RAG."""
         # Build filter
         filter_metadata = {"language": language}
@@ -207,12 +208,12 @@ Instructions:
         flag_title: str,
         flag_description: str,
         language: str = "en",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Explain a specific flag using knowledge base."""
         question = f"Explain this property document flag: {flag_title}. {flag_description}"
         return self.ask_question(question, language)
 
-    def reindex_knowledge_base(self, documents: List[Dict[str, Any]]) -> int:
+    def reindex_knowledge_base(self, documents: list[dict[str, Any]]) -> int:
         """Reindex entire knowledge base."""
         self.vector_store.reset_collection()
         count = 0

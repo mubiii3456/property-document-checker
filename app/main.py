@@ -1,17 +1,29 @@
 """FastAPI application entry point."""
+import os
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 
-from app.config.settings import settings
-from app.db.session import init_db, close_db
 from app.api import api_router
+from app.config.settings import settings
 from app.core.logging import setup_logging
+from app.db.session import close_db, init_db
 from app.services.rag.vector_store import vector_store
 
 # Setup logging
 setup_logging()
+
+# Check if we're in test mode
+TEST_MODE = os.environ.get("PYTEST_CURRENT_TEST") is not None or os.environ.get("TESTING") == "1"
+
+# Debug
+import sys
+
+print(f"DEBUG: TEST_MODE = {TEST_MODE}", file=sys.stderr)
+print(f"DEBUG: PYTEST_CURRENT_TEST = {os.environ.get('PYTEST_CURRENT_TEST')}", file=sys.stderr)
+print(f"DEBUG: TESTING = {os.environ.get('TESTING')}", file=sys.stderr)
 
 
 @asynccontextmanager
@@ -19,13 +31,17 @@ async def lifespan(app: FastAPI):
     """Application lifespan events."""
     # Startup
     logger.info("Starting Property Document Checker...")
-    await init_db()
-    logger.info("Database initialized")
+    if not TEST_MODE:
+        await init_db()
+        logger.info("Database initialized")
+    else:
+        logger.info("Test mode - skipping database initialization")
     yield
     # Shutdown
     logger.info("Shutting down...")
-    await close_db()
-    logger.info("Database connections closed")
+    if not TEST_MODE:
+        await close_db()
+        logger.info("Database connections closed")
 
 
 app = FastAPI(

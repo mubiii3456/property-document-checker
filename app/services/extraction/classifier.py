@@ -1,8 +1,8 @@
 """Document classifier - identifies document type from OCR text."""
 import re
-from enum import Enum
-from typing import Optional, Dict, Any
 from dataclasses import dataclass
+from enum import Enum
+
 from app.core.logging import logger
 from app.models.document import DocumentType
 
@@ -90,7 +90,7 @@ class DocumentClassifier:
     def __init__(self):
         self._compiled_patterns = self._compile_patterns()
 
-    def _compile_patterns(self) -> Dict[DocumentType, list[re.Pattern]]:
+    def _compile_patterns(self) -> dict[DocumentType, list[re.Pattern]]:
         """Compile regex patterns for keyword matching."""
         patterns = {}
         for doc_type, langs in self.KEYWORDS.items():

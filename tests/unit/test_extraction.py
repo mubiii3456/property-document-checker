@@ -1,10 +1,17 @@
 """Unit tests for Extraction module (Phase 4)."""
 import pytest
+
 from app.services.extraction.classifier import (
-    DocumentClassifier, DocumentType, ClassificationMethod
+    ClassificationMethod,
+    DocumentClassifier,
+    DocumentType,
 )
 from app.services.extraction.field_extractor import (
-    FieldExtractor, ExtractionResult, ExtractedField, FieldType, DocumentType
+    DocumentType,
+    ExtractedField,
+    ExtractionResult,
+    FieldExtractor,
+    FieldType,
 )
 from app.services.extraction.service import ExtractionService
 
@@ -209,9 +216,8 @@ class TestExtractionService:
 
     def test_to_storage_format(self):
         """Test conversion to storage format."""
-        from app.services.extraction.classifier import ClassificationResult
-        from app.services.extraction.field_extractor import ExtractionResult, ExtractedField
         from app.models.document import DocumentType
+        from app.services.extraction.classifier import ClassificationResult
 
         classification = ClassificationResult(
             doc_type=DocumentType.SALE_DEED,
@@ -256,9 +262,8 @@ class TestExtractionService:
 
     def test_get_field_summary(self):
         """Test field summary generation."""
-        from app.services.extraction.classifier import ClassificationResult
-        from app.services.extraction.field_extractor import ExtractionResult, ExtractedField
         from app.models.document import DocumentType
+        from app.services.extraction.classifier import ClassificationResult
 
         classification = ClassificationResult(
             doc_type=DocumentType.SALE_DEED,

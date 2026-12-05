@@ -1,6 +1,7 @@
 """KnowledgeDoc model - documents for RAG knowledge base."""
-from sqlalchemy import String, Text, Index
+from sqlalchemy import Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import BaseModel
 
 

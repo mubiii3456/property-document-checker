@@ -1,14 +1,14 @@
 """Vision LLM OCR backend (primary)."""
+import base64
 import os
 import time
-import base64
 from pathlib import Path
-from typing import List
-from PIL import Image
-import httpx
 
-from app.services.ocr.base import OCRBackend, OCRResult, DocumentOCRResult, ocr_registry
+import httpx
+from PIL import Image
+
 from app.config.settings import settings
+from app.services.ocr.base import DocumentOCRResult, OCRBackend, OCRResult, ocr_registry
 
 
 class VisionLLMOCR(OCRBackend):

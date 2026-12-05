@@ -5,7 +5,7 @@ from fastapi import APIRouter
 api_router = APIRouter()
 
 # Import and include sub-routers
-from app.api.v1 import cases, documents, extraction, matching, reports, knowledge, admin
+from app.api.v1 import admin, cases, documents, extraction, knowledge, matching, reports
 
 api_router.include_router(cases.router, prefix="/cases", tags=["cases"])
 api_router.include_router(documents.router, prefix="/documents", tags=["documents"])

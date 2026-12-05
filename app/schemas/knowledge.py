@@ -1,7 +1,8 @@
 """Pydantic schemas for Knowledge Assistant API (Phase 8)."""
-from typing import Any
-from pydantic import BaseModel, Field
 from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field
 
 
 class AskQuestionRequest(BaseModel):

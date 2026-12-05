@@ -1,15 +1,13 @@
 #!/usr/bin/env python
 """Seed script to populate knowledge base with initial data for Phase 8."""
 import asyncio
-import sys
 import os
+import sys
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.services.rag.service import rag_service
-from app.config.settings import settings
-
 
 KNOWLEDGE_DOCS = [
     # Glossary Terms - English
@@ -259,7 +257,7 @@ async def seed_knowledge_base():
 
     # Print stats
     stats = rag_service.vector_store.get_collection_stats()
-    print(f"\nKnowledge base stats:")
+    print("\nKnowledge base stats:")
     print(f"  Total documents: {stats['total_documents']}")
     print(f"  Collection: {stats['collection_name']}")
     print(f"  Embedding model: {stats['embedding_model']}")

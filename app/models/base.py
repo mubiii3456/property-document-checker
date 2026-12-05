@@ -1,7 +1,8 @@
 """Base model and common mixins."""
 import uuid
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any
+
 from sqlalchemy import DateTime, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -41,6 +42,6 @@ class BaseModel(Base, UUIDMixin, TimestampMixin):
     """Base model with UUID and timestamps."""
     __abstract__ = True
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert model to dictionary."""
         return {c.name: getattr(self, c.name) for c in self.__table__.columns}

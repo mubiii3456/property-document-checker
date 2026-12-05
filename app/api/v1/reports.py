@@ -1,9 +1,10 @@
 """Reports API endpoints - Phase 7: Report Generation."""
 import base64
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from io import BytesIO
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from io import BytesIO
 
 from app.core.logging import logger
 from app.db.session import get_db
@@ -12,7 +13,6 @@ from app.schemas.reports import (
     GenerateReportRequest,
     GenerateReportResponse,
     ReportFormat,
-    ReportLanguage,
     ReportMetadataResponse,
     ReportPreviewResponse,
 )

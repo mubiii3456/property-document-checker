@@ -1,11 +1,12 @@
 """Tesseract OCR backend for Urdu/English OCR."""
 import time
-import pytesseract
 from pathlib import Path
+
+import pytesseract
 from PIL import Image
 
-from app.services.ocr.base import OCRBackend, OCRResult, DocumentOCRResult, ocr_registry
 from app.config.settings import settings
+from app.services.ocr.base import DocumentOCRResult, OCRBackend, OCRResult, ocr_registry
 
 
 class TesseractBackend(OCRBackend):

@@ -1,8 +1,9 @@
 """OCR Service - orchestrates OCR processing with fallback."""
 import logging
 from pathlib import Path
-from app.services.ocr.base import ocr_registry, DocumentOCRResult
+
 from app.config.settings import settings
+from app.services.ocr.base import DocumentOCRResult, ocr_registry
 
 logger = logging.getLogger(__name__)
 

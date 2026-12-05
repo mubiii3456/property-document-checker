@@ -1,8 +1,9 @@
 """Pydantic schemas for Extraction/OCR."""
-from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
-from datetime import datetime
-from app.models.document import DocumentType, DocumentStatus
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from app.models.document import DocumentStatus, DocumentType
 
 
 class OCRPageResult(BaseModel):
@@ -11,8 +12,8 @@ class OCRPageResult(BaseModel):
     text: str
     confidence: float
     language: str
-    bounding_boxes: List[Dict[str, Any]]
-    preprocessing_metadata: Dict[str, Any]
+    bounding_boxes: list[dict[str, Any]]
+    preprocessing_metadata: dict[str, Any]
     ocr_backend: str
     processing_time_seconds: float
 
@@ -20,17 +21,17 @@ class OCRPageResult(BaseModel):
 class DocumentOCRResult(BaseModel):
     """Complete OCR result for a document."""
     doc_id: str
-    pages: List[OCRPageResult]
+    pages: list[OCRPageResult]
     total_pages: int
     total_processing_time_seconds: float
     overall_confidence: float
-    low_quality_pages: List[int]
+    low_quality_pages: list[int]
 
 
 class QualityCheckResult(BaseModel):
     """Quality check result for OCR output."""
     overall_confidence: float
-    low_quality_pages: List[Dict[str, Any]]
+    low_quality_pages: list[dict[str, Any]]
     needs_reupload: bool
     recommendation: str
 
@@ -53,16 +54,16 @@ class ExtractedField(BaseModel):
     value: Any
     confidence: float
     page: int
-    bbox: List[float]  # [x1, y1, x2, y2]
+    bbox: list[float]  # [x1, y1, x2, y2]
 
 
 class DocumentExtractedFields(BaseModel):
     """All extracted fields for a document."""
     doc_id: str
     doc_type: DocumentType
-    fields: Dict[str, ExtractedField]
-    raw_ocr_result: Optional[DocumentOCRResult] = None
-    corrected_fields: Dict[str, ExtractedField] = Field(default_factory=dict)
+    fields: dict[str, ExtractedField]
+    raw_ocr_result: DocumentOCRResult | None = None
+    corrected_fields: dict[str, ExtractedField] = Field(default_factory=dict)
 
 
 class FieldCorrectionRequest(BaseModel):

@@ -1,17 +1,17 @@
 """Cases API endpoints."""
 import shutil
 from pathlib import Path
-from typing import List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config.settings import settings
+from app.core.logging import logger
 from app.db.session import get_db
 from app.models.case import Case, CaseStatus
 from app.models.document import Document
-from app.schemas.case import CaseCreate, CaseResponse, CaseUpdate, CaseListResponse
-from app.config.settings import settings
-from app.core.logging import logger
+from app.schemas.case import CaseCreate, CaseListResponse, CaseResponse, CaseUpdate
 
 router = APIRouter()
 
@@ -37,8 +37,8 @@ async def create_case(
 async def list_cases(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
-    status: Optional[CaseStatus] = None,
-    society: Optional[str] = None,
+    status: CaseStatus | None = None,
+    society: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     """List cases with optional filters."""

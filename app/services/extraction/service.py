@@ -1,12 +1,15 @@
 """Extraction service - orchestrates classification and field extraction."""
 import time
-from dataclasses import dataclass, asdict
-from typing import List, Dict, Any, Optional
-from app.services.ocr.base import DocumentOCRResult
-from app.services.extraction.classifier import document_classifier, ClassificationResult
-from app.services.extraction.field_extractor import field_extractor, ExtractionResult, ExtractedField
-from app.models.document import DocumentType
+from dataclasses import dataclass
+from typing import Any
+
 from app.core.logging import logger
+from app.services.extraction.classifier import ClassificationResult, document_classifier
+from app.services.extraction.field_extractor import (
+    ExtractionResult,
+    field_extractor,
+)
+from app.services.ocr.base import DocumentOCRResult
 
 
 @dataclass
@@ -15,7 +18,7 @@ class DocumentExtractionResult:
     doc_id: str
     classification: ClassificationResult
     extraction: ExtractionResult
-    ocr_result: Optional[DocumentOCRResult]
+    ocr_result: DocumentOCRResult | None
     total_processing_time_seconds: float
 
 
@@ -79,7 +82,7 @@ class ExtractionService:
 
         return result
 
-    def to_storage_format(self, result: DocumentExtractionResult) -> Dict[str, Any]:
+    def to_storage_format(self, result: DocumentExtractionResult) -> dict[str, Any]:
         """Convert extraction result to storage format (for ExtractedRecord)."""
         fields = {}
         confidences = {}
@@ -108,7 +111,7 @@ class ExtractionService:
             },
         }
 
-    def get_field_summary(self, result: DocumentExtractionResult) -> Dict[str, Any]:
+    def get_field_summary(self, result: DocumentExtractionResult) -> dict[str, Any]:
         """Get summary of extracted fields for API response."""
         extracted = {}
         missing = []

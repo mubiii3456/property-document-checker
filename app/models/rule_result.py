@@ -1,7 +1,9 @@
 """RuleResult model - result of each matching rule execution."""
 import enum
-from sqlalchemy import String, ForeignKey, Index
+
+from sqlalchemy import ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import BaseModel
 
 

@@ -2,7 +2,9 @@
 import logging
 import sys
 from pathlib import Path
+
 from loguru import logger
+
 from app.config.settings import settings
 
 

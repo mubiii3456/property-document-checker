@@ -1,6 +1,7 @@
 """Pydantic schemas for Matching API (Phase 6)."""
-from typing import Any
 from datetime import datetime
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 from app.models.flag import FlagSeverity, FlagStatus

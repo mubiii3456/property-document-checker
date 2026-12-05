@@ -1,7 +1,7 @@
 """Base OCR backend interface - pluggable architecture (FR-OC-5)."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import List, Optional
+
 from PIL import Image
 
 
@@ -11,7 +11,7 @@ class OCRResult:
     text: str
     confidence: float
     language: str
-    bounding_boxes: List[dict]  # [{"text": "...", "bbox": [x1,y1,x2,y2], "confidence": 0.9}, ...]
+    bounding_boxes: list[dict]  # [{"text": "...", "bbox": [x1,y1,x2,y2], "confidence": 0.9}, ...]
     page_number: int
 
 
@@ -19,7 +19,7 @@ class OCRResult:
 class DocumentOCRResult:
     """Complete OCR result for a document."""
     doc_id: str
-    pages: List[OCRResult]
+    pages: list[OCRResult]
     total_pages: int
     backend_used: str
     processing_time_seconds: float
@@ -55,8 +55,8 @@ class OCRBackendRegistry:
 
     def __init__(self):
         self._backends: dict[str, OCRBackend] = {}
-        self._primary: Optional[str] = None
-        self._fallbacks: List[str] = []
+        self._primary: str | None = None
+        self._fallbacks: list[str] = []
 
     def register(self, backend: OCRBackend, is_primary: bool = False, is_fallback: bool = False):
         """Register an OCR backend."""
@@ -66,17 +66,17 @@ class OCRBackendRegistry:
         if is_fallback:
             self._fallbacks.append(backend.name)
 
-    def get_primary(self) -> Optional[OCRBackend]:
+    def get_primary(self) -> OCRBackend | None:
         """Get primary backend."""
         if self._primary and self._primary in self._backends:
             return self._backends[self._primary]
         return None
 
-    def get_fallbacks(self) -> List[OCRBackend]:
+    def get_fallbacks(self) -> list[OCRBackend]:
         """Get fallback backends in order."""
         return [self._backends[name] for name in self._fallbacks if name in self._backends]
 
-    def get_all(self) -> List[OCRBackend]:
+    def get_all(self) -> list[OCRBackend]:
         """Get all registered backends."""
         return list(self._backends.values())
 

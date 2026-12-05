@@ -8,32 +8,25 @@ FR-RP-5: Safe wording only ("Check these items" — never "safe"/"clear title")
 FR-RP-6: Urdu report output (localization)
 """
 import json
-import uuid
 from datetime import datetime
-from io import BytesIO
 from typing import Any
 
 from fpdf import FPDF
 
-from app.config.settings import settings
 from app.core.logging import logger
 from app.db.session import get_db
-from app.models.case import Case, CaseStatus
-from app.models.document import Document, DocumentType, DocumentStatus
+from app.models.case import Case
+from app.models.document import Document
 from app.models.extracted_record import ExtractedRecord
-from app.models.flag import Flag, FlagSeverity, FlagStatus
-from app.models.rule_result import RuleResult, RuleResultStatus
 from app.services.matching.service import matching_service
 from app.services.reports.models import (
-    ReportData,
-    ReportFormat,
-    ReportStatus,
     CaseSummary,
     DocumentSummary,
     ExtractedFieldSummary,
     FlagSummary,
+    ReportData,
+    ReportFormat,
     RuleResultSummary,
-    SideBySideComparison,
 )
 
 

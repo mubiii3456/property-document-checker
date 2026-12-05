@@ -1,19 +1,17 @@
 """Documents API endpoints - Phase 2: Upload & Case Management."""
-import os
-import shutil
 import uuid
 from pathlib import Path
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status, Form
-from sqlalchemy import select, func
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
-from app.models.case import Case, CaseStatus
-from app.models.document import Document, DocumentType, DocumentStatus
-from app.schemas.document import DocumentResponse, DocumentListResponse, DocumentUploadRequest, DocumentStatusUpdate
 from app.config.settings import settings
 from app.core.logging import logger
+from app.db.session import get_db
+from app.models.case import Case
+from app.models.document import Document, DocumentStatus, DocumentType
+from app.schemas.document import DocumentListResponse, DocumentResponse, DocumentStatusUpdate
 
 router = APIRouter()
 
@@ -93,7 +91,7 @@ async def save_upload_file(file: UploadFile, case_id: str, doc_id: str) -> tuple
 @router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     case_id: str = Form(...),
-    doc_type: Optional[DocumentType] = Form(None),
+    doc_type: DocumentType | None = Form(None),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
@@ -152,9 +150,9 @@ async def upload_document(
 
 @router.get("", response_model=DocumentListResponse)
 async def list_documents(
-    case_id: Optional[str] = Query(None, description="Filter by case ID"),
-    status_filter: Optional[DocumentStatus] = Query(None, alias="status"),
-    doc_type: Optional[DocumentType] = Query(None),
+    case_id: str | None = Query(None, description="Filter by case ID"),
+    status_filter: DocumentStatus | None = Query(None, alias="status"),
+    doc_type: DocumentType | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -262,7 +260,7 @@ async def delete_document(
     logger.info(f"Document deleted: {doc_id}")
 
 
-@router.get("/case/{case_id}/status", response_model=List[DocumentResponse])
+@router.get("/case/{case_id}/status", response_model=list[DocumentResponse])
 async def get_case_documents_status(
     case_id: str,
     db: AsyncSession = Depends(get_db),

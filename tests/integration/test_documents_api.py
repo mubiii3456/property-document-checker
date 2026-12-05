@@ -1,16 +1,10 @@
 """Integration tests for Documents API (Phase 2)."""
-import pytest
 import io
-from fastapi.testclient import TestClient
-from app.main import app
-from app.db.session import get_db
-from app.models.case import Case, CaseStatus
-from app.models.document import Document, DocumentType, DocumentStatus
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
-# Test client
-client = TestClient(app)
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.case import Case, CaseStatus
 
 
 def create_test_case(db: AsyncSession, case_id: str = "TEST-001") -> Case:
@@ -23,7 +17,7 @@ def create_test_case(db: AsyncSession, case_id: str = "TEST-001") -> Case:
 class TestDocumentUpload:
     """Tests for document upload endpoint."""
 
-    def test_upload_pdf_success(self):
+    def test_upload_pdf_success(self, client):
         """Test successful PDF upload (FR-UP-2)."""
         # First create a case via API
         response = client.post("/api/v1/cases", json={"case_id": "TEST-001", "society": "DHA"})
@@ -45,7 +39,7 @@ class TestDocumentUpload:
         assert result["status"] == "queued"
         assert "doc_id" in result
 
-    def test_upload_jpg_success(self):
+    def test_upload_jpg_success(self, client):
         """Test successful JPG upload."""
         response = client.post("/api/v1/cases", json={"case_id": "TEST-002", "society": "DHA"})
         assert response.status_code == 201
@@ -60,7 +54,7 @@ class TestDocumentUpload:
         result = response.json()
         assert result["mime_type"] == "image/jpeg"
 
-    def test_upload_png_success(self):
+    def test_upload_png_success(self, client):
         """Test successful PNG upload."""
         response = client.post("/api/v1/cases", json={"case_id": "TEST-003", "society": "DHA"})
         assert response.status_code == 201
@@ -75,7 +69,7 @@ class TestDocumentUpload:
         result = response.json()
         assert result["mime_type"] == "image/png"
 
-    def test_upload_with_doc_type(self):
+    def test_upload_with_doc_type(self, client):
         """Test upload with document type label (FR-UP-4)."""
         client.post("/api/v1/cases", json={"case_id": "TEST-004", "society": "DHA"})
 
@@ -89,7 +83,7 @@ class TestDocumentUpload:
         result = response.json()
         assert result["doc_type"] == "sale_deed"
 
-    def test_upload_rejects_unsupported_type(self):
+    def test_upload_rejects_unsupported_type(self, client):
         """Test rejection of unsupported file type (FR-UP-3)."""
         client.post("/api/v1/cases", json={"case_id": "TEST-005", "society": "DHA"})
 
@@ -101,7 +95,7 @@ class TestDocumentUpload:
         assert response.status_code == 400
         assert "Unsupported file type" in response.json()["detail"]
 
-    def test_upload_rejects_wrong_extension(self):
+    def test_upload_rejects_wrong_extension(self, client):
         """Test rejection when extension doesn't match content type."""
         client.post("/api/v1/cases", json={"case_id": "TEST-006", "society": "DHA"})
 
@@ -113,7 +107,7 @@ class TestDocumentUpload:
         response = client.post("/api/v1/documents/upload", files=files, data=data)
         assert response.status_code == 400
 
-    def test_upload_rejects_large_file(self):
+    def test_upload_rejects_large_file(self, client):
         """Test rejection of file exceeding 10MB (FR-UP-2)."""
         client.post("/api/v1/cases", json={"case_id": "TEST-007", "society": "DHA"})
 
@@ -126,7 +120,7 @@ class TestDocumentUpload:
         assert response.status_code == 413
         assert "exceeds" in response.json()["detail"]
 
-    def test_upload_rejects_nonexistent_case(self):
+    def test_upload_rejects_nonexistent_case(self, client):
         """Test upload to non-existent case."""
         pdf_content = b"%PDF-1.4\nfake pdf"
         files = {"file": ("test.pdf", io.BytesIO(pdf_content), "application/pdf")}
@@ -135,7 +129,7 @@ class TestDocumentUpload:
         response = client.post("/api/v1/documents/upload", files=files, data=data)
         assert response.status_code == 404
 
-    def test_upload_enforces_max_files_per_case(self):
+    def test_upload_enforces_max_files_per_case(self, client):
         """Test max 10 files per case limit (FR-UP-2)."""
         client.post("/api/v1/cases", json={"case_id": "TEST-008", "society": "DHA"})
 
@@ -159,7 +153,7 @@ class TestDocumentUpload:
 class TestDocumentListing:
     """Tests for document listing endpoints."""
 
-    def test_list_documents_by_case(self):
+    def test_list_documents_by_case(self, client):
         """Test listing documents for a case."""
         client.post("/api/v1/cases", json={"case_id": "TEST-009", "society": "DHA"})
 
@@ -176,7 +170,7 @@ class TestDocumentListing:
         assert result["total"] == 3
         assert len(result["documents"]) == 3
 
-    def test_list_documents_with_filters(self):
+    def test_list_documents_with_filters(self, client):
         """Test listing with status and type filters."""
         client.post("/api/v1/cases", json={"case_id": "TEST-010", "society": "DHA"})
 
@@ -191,7 +185,7 @@ class TestDocumentListing:
         assert result["total"] == 1
         assert result["documents"][0]["doc_type"] == "sale_deed"
 
-    def test_get_document_by_id(self):
+    def test_get_document_by_id(self, client):
         """Test getting a specific document."""
         client.post("/api/v1/cases", json={"case_id": "TEST-011", "society": "DHA"})
 
@@ -205,7 +199,7 @@ class TestDocumentListing:
         assert response.status_code == 200
         assert response.json()["doc_id"] == doc_id
 
-    def test_get_nonexistent_document(self):
+    def test_get_nonexistent_document(self, client):
         """Test getting non-existent document."""
         response = client.get("/api/v1/documents/NONEXISTENT")
         assert response.status_code == 404
@@ -214,7 +208,7 @@ class TestDocumentListing:
 class TestDocumentDeletion:
     """Tests for document deletion."""
 
-    def test_delete_document(self):
+    def test_delete_document(self, client):
         """Test deleting a document (FR-UP-5 partial)."""
         client.post("/api/v1/cases", json={"case_id": "TEST-012", "society": "DHA"})
 
@@ -231,7 +225,7 @@ class TestDocumentDeletion:
         get_resp = client.get(f"/api/v1/documents/{doc_id}")
         assert get_resp.status_code == 404
 
-    def test_delete_nonexistent_document(self):
+    def test_delete_nonexistent_document(self, client):
         """Test deleting non-existent document."""
         response = client.delete("/api/v1/documents/NONEXISTENT")
         assert response.status_code == 404
@@ -240,7 +234,7 @@ class TestDocumentDeletion:
 class TestCaseDeletion:
     """Tests for case deletion with cascade (FR-UP-5)."""
 
-    def test_delete_case_cascades_to_documents(self):
+    def test_delete_case_cascades_to_documents(self, client):
         """Test deleting case removes all its documents."""
         client.post("/api/v1/cases", json={"case_id": "TEST-013", "society": "DHA"})
 
@@ -270,7 +264,7 @@ class TestCaseDeletion:
 class TestDocumentStatus:
     """Tests for document processing status (FR-UP-6)."""
 
-    def test_get_case_documents_status(self):
+    def test_get_case_documents_status(self, client):
         """Test getting processing status for all documents in a case."""
         client.post("/api/v1/cases", json={"case_id": "TEST-014", "society": "DHA"})
 
@@ -288,7 +282,7 @@ class TestDocumentStatus:
         for doc in documents:
             assert doc["status"] in ["queued", "processing", "done", "failed"]
 
-    def test_get_status_nonexistent_case(self):
+    def test_get_status_nonexistent_case(self, client):
         """Test status for non-existent case."""
         response = client.get("/api/v1/documents/case/NONEXISTENT/status")
         assert response.status_code == 404

@@ -1,11 +1,11 @@
 """Field extractor - extracts structured fields from OCR text."""
 import re
-from typing import Dict, Any, List, Optional, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any
+
 from app.core.logging import logger
 from app.models.document import DocumentType
-from app.services.extraction.classifier import ClassificationResult
 
 
 class FieldType(str, Enum):
@@ -45,7 +45,7 @@ class ExtractedField:
     value: Any
     confidence: float
     page: int
-    bbox: List[float]  # [x1, y1, x2, y2]
+    bbox: list[float]  # [x1, y1, x2, y2]
     raw_text: str
 
 
@@ -53,7 +53,7 @@ class ExtractedField:
 class ExtractionResult:
     """Complete extraction result for a document."""
     doc_type: DocumentType
-    fields: Dict[str, ExtractedField] = field(default_factory=dict)
+    fields: dict[str, ExtractedField] = field(default_factory=dict)
     raw_text: str = ""
     processing_time_seconds: float = 0.0
 
@@ -137,7 +137,7 @@ class FieldExtractor:
     def __init__(self):
         self._field_extractors = self._build_extractors()
 
-    def _build_extractors(self) -> Dict[DocumentType, Dict[str, callable]]:
+    def _build_extractors(self) -> dict[DocumentType, dict[str, callable]]:
         """Build field extraction functions for each document type."""
         return {
             DocumentType.SALE_DEED: {
@@ -187,7 +187,7 @@ class FieldExtractor:
         ocr_text: str,
         doc_type: DocumentType,
         page_number: int = 1,
-        bounding_boxes: List[Dict] = None,
+        bounding_boxes: list[dict] = None,
     ) -> ExtractionResult:
         """
         Extract all fields for a document type.
@@ -243,7 +243,7 @@ class FieldExtractor:
             processing_time_seconds=processing_time,
         )
 
-    def _find_bbox_for_text(self, text: str, bounding_boxes: List[Dict]) -> List[float]:
+    def _find_bbox_for_text(self, text: str, bounding_boxes: list[dict]) -> list[float]:
         """Find bounding box for extracted text."""
         if not bounding_boxes:
             return [0, 0, 0, 0]
@@ -259,10 +259,10 @@ class FieldExtractor:
         """Extract name (seller/buyer/owner/etc)."""
         patterns = [
             re.compile(rf'\b(?:{role}|{self._urdu_role(role)})\s*[#:/-]?\s*([A-Za-z\s\.]+)', re.IGNORECASE),
-            re.compile(rf'\b(?:name|نام)\s+([A-Za-z\s\.]+)', re.IGNORECASE),
+            re.compile(r'\b(?:name|نام)\s+([A-Za-z\s\.]+)', re.IGNORECASE),
         ]
 
-        def extractor(text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+        def extractor(text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
             for pattern in patterns:
                 match = pattern.search(text)
                 if match:
@@ -297,11 +297,11 @@ class FieldExtractor:
     def _extract_father_name(self, role: str):
         """Extract father's name."""
         patterns = [
-            re.compile(rf'\b(?:father|walid|پدر|والد)\s*(?:name|نام)?\s*[#:/-]?\s*([A-Za-z\s\.]+)', re.IGNORECASE),
-            re.compile(rf'\b(?:s/o|d/o|بن|بیٹی)\s+([A-Za-z\s\.]+)', re.IGNORECASE),
+            re.compile(r'\b(?:father|walid|پدر|والد)\s*(?:name|نام)?\s*[#:/-]?\s*([A-Za-z\s\.]+)', re.IGNORECASE),
+            re.compile(r'\b(?:s/o|d/o|بن|بیٹی)\s+([A-Za-z\s\.]+)', re.IGNORECASE),
         ]
 
-        def extractor(text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+        def extractor(text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
             for pattern in patterns:
                 match = pattern.search(text)
                 if match:
@@ -321,7 +321,7 @@ class FieldExtractor:
             return None
         return extractor
 
-    def _extract_cnic(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_cnic(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         """Extract and mask CNIC."""
         for pattern in self.PATTERNS[FieldType.CNIC]:
             match = pattern.search(text)
@@ -348,7 +348,7 @@ class FieldExtractor:
             return f"XXXX-XXXXXX-{digits[-4:]}"
         return "XXXX-XXXXXX-XXXX"
 
-    def _extract_plot_no(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_plot_no(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.PLOT_NUMBER]:
             match = pattern.search(text)
             if match:
@@ -365,7 +365,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_khasra_no(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_khasra_no(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.KHASRA_NUMBER]:
             match = pattern.search(text)
             if match:
@@ -382,7 +382,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_khata_no(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_khata_no(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.KHATA_NUMBER]:
             match = pattern.search(text)
             if match:
@@ -399,7 +399,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_khewat_no(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_khewat_no(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.KHEWAT_NUMBER]:
             match = pattern.search(text)
             if match:
@@ -416,7 +416,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_area_value(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_area_value(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.AREA_VALUE]:
             match = pattern.search(text)
             if match:
@@ -437,7 +437,7 @@ class FieldExtractor:
                     pass
         return None
 
-    def _extract_area_unit(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_area_unit(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.AREA_UNIT]:
             match = pattern.search(text)
             if match:
@@ -463,7 +463,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_price(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_price(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.PRICE]:
             match = pattern.search(text)
             if match:
@@ -484,7 +484,7 @@ class FieldExtractor:
                     pass
         return None
 
-    def _extract_registration_date(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_registration_date(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         for pattern in self.PATTERNS[FieldType.DATE]:
             match = pattern.search(text)
             if match:
@@ -502,16 +502,16 @@ class FieldExtractor:
                     )
         return None
 
-    def _extract_fard_date(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_fard_date(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         return self._extract_registration_date(text, page, boxes)
 
-    def _extract_mutation_date(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_mutation_date(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         return self._extract_registration_date(text, page, boxes)
 
-    def _extract_noc_date(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_noc_date(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         return self._extract_registration_date(text, page, boxes)
 
-    def _parse_date(self, date_str: str) -> Optional[str]:
+    def _parse_date(self, date_str: str) -> str | None:
         """Parse date string to ISO 8601 format."""
         # Try various formats
         patterns = [
@@ -532,7 +532,7 @@ class FieldExtractor:
                     pass
         return None
 
-    def _extract_sub_registrar(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_sub_registrar(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:sub.?registrar|سب.?رجسٹرار)\s*[#:/-]?\s*([A-Za-z\s]+)', re.IGNORECASE),
         ]
@@ -552,7 +552,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_society_name(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_society_name(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:society|سوسائٹی)\s*[#:/-]?\s*([A-Za-z\s]+)', re.IGNORECASE),
         ]
@@ -572,7 +572,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_encumbrance(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_encumbrance(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:encumbrance|mortgage|قرض|گروی|charge)\s*[#:/-]?\s*(.+?)(?:\n|\.)', re.IGNORECASE),
         ]
@@ -592,7 +592,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_mutation_no(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_mutation_no(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:mutation|انتقال)\s*(?:no|نمبر|#)\.?\s*([0-9/-]+)', re.IGNORECASE),
         ]
@@ -612,7 +612,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_mutation_status(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_mutation_status(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:status|حالت)\s*[#:/-]?\s*(\w+)', re.IGNORECASE),
         ]
@@ -632,7 +632,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_conditions(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_conditions(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:conditions|شرائط)\s*[#:/-]?\s*(.+?)(?:\n|\.)', re.IGNORECASE),
         ]
@@ -652,7 +652,7 @@ class FieldExtractor:
                 )
         return None
 
-    def _extract_dues_status(self, text: str, page: int, boxes: List[Dict]) -> Optional[ExtractedField]:
+    def _extract_dues_status(self, text: str, page: int, boxes: list[dict]) -> ExtractedField | None:
         patterns = [
             re.compile(r'\b(?:dues|بکایہ|arrears)\s*[#:/-]?\s*(\w+)', re.IGNORECASE),
         ]

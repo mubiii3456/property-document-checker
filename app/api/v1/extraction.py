@@ -1,21 +1,23 @@
 """Extraction API endpoints - Phase 4: Classification & Field Extraction."""
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import logger
 from app.db.session import get_db
 from app.models.document import Document, DocumentStatus
 from app.models.extracted_record import ExtractedRecord
 from app.schemas.extraction import (
-    ExtractionRequest, ExtractionResponse, DocumentOCRResult,
-    QualityCheckResult, DocumentExtractedFields, ExtractedField,
-    FieldCorrectionRequest, FieldCorrectionResponse
+    DocumentExtractedFields,
+    DocumentOCRResult,
+    ExtractedField,
+    ExtractionResponse,
+    FieldCorrectionRequest,
+    FieldCorrectionResponse,
+    QualityCheckResult,
 )
-from app.services.ocr.processor import ocr_processor
 from app.services.extraction.service import extraction_service
-from app.services.ocr.base import DocumentOCRResult as ServiceDocumentOCRResult
-from app.core.logging import logger
+from app.services.ocr.processor import ocr_processor
 
 router = APIRouter()
 
@@ -322,9 +324,8 @@ async def get_extraction_summary(
         raise HTTPException(status_code=404, detail="No extraction found. Run extraction first.")
 
     # Build a mock extraction result for summary
-    from app.services.extraction.field_extractor import ExtractionResult, ExtractedField
     from app.services.extraction.classifier import ClassificationResult
-    from app.models.document import DocumentType
+    from app.services.extraction.field_extractor import ExtractedField, ExtractionResult
 
     fields = {}
     for field_name, field_data in extracted.fields.items():

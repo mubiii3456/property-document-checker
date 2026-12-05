@@ -14,18 +14,9 @@ from alembic import context
 sys.path.append(str(Path(__file__).parent.parent))
 
 from app.config.settings import settings
-from app.models.base import Base
 
 # Import all models to register them
-from app.models import (
-    Case,
-    Document,
-    ExtractedRecord,
-    Flag,
-    RuleResult,
-    KnowledgeDoc,
-    AuditLog,
-)
+from app.models.base import Base
 
 # this is the Alembic Config object
 config = context.config
